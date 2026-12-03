@@ -299,6 +299,12 @@ SOC automation · network engineering · AI security
 {
   const views = [...document.querySelectorAll('[data-view]')];
   const links = [...document.querySelectorAll('#nav a')];
+  window.gcView = () => {
+    const g = window.goatcounter;
+    if (!g || !g.count) return;
+    const v = location.hash.slice(1) || 'home';
+    try { g.count({path: '/' + v, title: v}); } catch (e) {}
+  };
   const show = () => {
     let h = location.hash.slice(1) || 'home';
     if (!views.some(v => v.dataset.view === h)) h = 'home';
@@ -309,6 +315,7 @@ SOC automation · network engineering · AI security
     }
     document.title = h === 'home' ? 'Yiming Zhao' : h[0].toUpperCase() + h.slice(1) + ' :: Yiming Zhao';
     window.scrollTo(0, 0);
+    if (window.gcView) window.gcView();
     scene();
   };
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
@@ -362,5 +369,7 @@ SOC automation · network engineering · AI security
   show();
 }
 </script>
+<script>window.goatcounter = {no_onload: true};</script>
+<script data-goatcounter="https://mavric-marv.goatcounter.com/count" async src="https://gc.zgo.at/count.js" onload="window.gcView && window.gcView()"></script>
 </body>
 </html>
