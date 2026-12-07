@@ -90,10 +90,11 @@ body.scene .dots{display:flex}
 .dots button::before{content:"";width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.3);transition:all .3s}
 .dots button[aria-current]::before{background:var(--acc);height:26px;border-radius:5px}
 @media(max-width:899px){.dots{display:none!important}}
+.pics{display:grid;gap:16px}
 .page+.proj{padding-top:10px}
 .proj .txt p{max-width:70ch}
 .proj .txt ul{margin-bottom:0}
-@media(min-width:1000px){.proj{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.proj.flip .shot{order:2}.proj.tallp{grid-template-columns:minmax(0,340px) minmax(0,1fr)}.proj.solo{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1000px){.proj{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.proj.flip .shot,.proj.flip .pics{order:2}.proj.tallp{grid-template-columns:minmax(0,340px) minmax(0,1fr)}.proj.solo{grid-template-columns:minmax(0,1fr)}}
 .reveal{opacity:0;transform:translateY(48px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
 .reveal.in{opacity:1;transform:none}
 .reveal .shot{transform:scale(.96);transition:transform 1.1s cubic-bezier(.2,.7,.2,1) .1s}
@@ -111,6 +112,7 @@ footer hr{margin:0 0 18px}
 <body>
 <div class="stage" id="stage" aria-hidden="true">
   <div class="bg" data-k="netglobe" style="background-image:url(netglobe.jpg)"></div>
+  <div class="bg" data-k="vlog" style="background-image:url(visitorlog.png)"></div>
   <div class="bg" data-k="esp32" style="background-image:url(esp32.jpg)"></div>
   <div class="bg" data-k="soft" style="background-image:url(softcheck.png)"></div>
   <div class="bg grad" data-k="svn"></div>
@@ -151,7 +153,7 @@ SOC automation · network engineering · AI security
 2026-05..07  IT Infrastructure Intern, Nanjing Saturn IT
 
 <span class="p">yiming@psu</span>:<span class="c">~</span>$ ls projects/
-<span class="c">netglobe/</span>  <span class="c">esp32-wol-bot/</span>  <span class="c">svn-inventory/</span>
+<span class="c">netglobe/</span>  <span class="c">visitor-log/</span>  <span class="c">esp32-wol-bot/</span>  <span class="c">svn-inventory/</span>
 
 <span class="p">yiming@psu</span>:<span class="c">~</span>$ echo $STATUS
 <span class="d">open to Summer 2027 internships</span>
@@ -162,7 +164,7 @@ SOC automation · network engineering · AI security
   </div>
   <div class="grid">
     <a href="#experience"><b>experience/</b><small>IT infrastructure internship</small></a>
-    <a href="#projects"><b>projects/</b><small>NetGlobe, ESP32 remote power</small></a>
+    <a href="#projects"><b>projects/</b><small>NetGlobe, visitor log, ESP32</small></a>
     <a href="#research"><b>research/</b><small>SOC-bench: benchmarking blue-team AI</small></a>
   </div>
 </section>
@@ -244,7 +246,21 @@ SOC automation · network engineering · AI security
     </div>
   </article>
 
-  <article class="proj flip reveal" data-bg="esp32">
+  <article class="proj flip reveal" data-bg="vlog">
+    <div class="pics">
+      <figure class="shot"><img src="vlog-arch.png" width="1184" height="366" alt="Architecture: the visitor's browser loads the site from GitHub Pages and sends a beacon to the Cloudflare Worker, which writes to D1; cron triggers run reverse DNS and Shodan lookups every 15 minutes and a daily backup to a private GitHub repo; I open the dashboard with Basic auth."></figure>
+      <figure class="shot"><img src="visitorlog.png" width="1400" height="604" alt="The visitor log dashboard: visits grouped by network, then recent visits with time, IP, location and network. IP and city are blurred."></figure>
+    </div>
+    <div class="txt">
+      <h2>Visitor log</h2>
+      <span class="tag">My own analytics for this site, running at the edge.</span>
+      <p>I wanted to know who actually opens this page, so I built the tracking myself. Every page view pings a Cloudflare Worker that saves the visit to a D1 database. Every 15 minutes a scheduled job looks up new IPs with reverse DNS and Shodan to sort real visitors from bots and scanners, and every night the log gets backed up to a private GitHub repo.</p>
+      <p>The surprise was that the riskiest part was my own dashboard: it displays user agents and referrers that anyone can fake, so every field is escaped and the page runs under a strict CSP.</p>
+      <ul><li>Stack: Cloudflare Workers · D1 · Cron Triggers · Shodan · GitHub REST API</li></ul>
+    </div>
+  </article>
+
+  <article class="proj reveal" data-bg="esp32">
     <figure class="shot"><img src="esp32.jpg" width="1440" height="810" alt="Yiming holding up the ESP32 board in its case, status LED lit red, USB cable attached."></figure>
     <div class="txt">
       <h2>ESP32 remote power</h2>
