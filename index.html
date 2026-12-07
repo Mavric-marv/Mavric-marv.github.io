@@ -292,13 +292,24 @@ SOC automation · network engineering · AI security
 
 <footer>
   <hr>
-  © 2026 Yiming Zhao · <a href="https://www.linkedin.com/in/marvin-zhao-2a6674345">LinkedIn</a> · <a href="https://github.com/Mavric-marv">GitHub</a>
+  © 2026 Yiming Zhao · This site logs visits (IP address, approximate location, pages viewed) for analytics. · <a href="https://www.linkedin.com/in/marvin-zhao-2a6674345">LinkedIn</a> · <a href="https://github.com/Mavric-marv">GitHub</a>
 </footer>
 
 <script>
 {
   const views = [...document.querySelectorAll('[data-view]')];
   const links = [...document.querySelectorAll('#nav a')];
+  const LOG = 'https://visitor-log.mavric-marv.workers.dev/hit';
+  const ref = new URLSearchParams(location.search).get('ref');
+  let firstHit = true;
+  const logView = v => {
+    try {
+      const data = JSON.stringify({path: '/' + v, ref: firstHit ? document.referrer : '', tag: ref || ''});
+      firstHit = false;
+      if (navigator.sendBeacon) navigator.sendBeacon(LOG, data);
+      else fetch(LOG, {method: 'POST', body: data, keepalive: true, mode: 'no-cors'});
+    } catch (e) {}
+  };
   window.gcView = () => {
     const g = window.goatcounter;
     if (!g || !g.count) return;
@@ -316,6 +327,7 @@ SOC automation · network engineering · AI security
     document.title = h === 'home' ? 'Yiming Zhao' : h[0].toUpperCase() + h.slice(1) + ' :: Yiming Zhao';
     window.scrollTo(0, 0);
     if (window.gcView) window.gcView();
+    logView(h);
     scene();
   };
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
