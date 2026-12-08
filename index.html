@@ -308,25 +308,84 @@ SOC automation · network engineering · AI security
 
 <footer>
   <hr>
-  © 2026 Yiming Zhao · This site logs visits (IP address, approximate location, pages viewed) for analytics. · <a href="https://www.linkedin.com/in/marvin-zhao-2a6674345">LinkedIn</a> · <a href="https://github.com/Mavric-marv">GitHub</a>
+  © 2026 Yiming Zhao · <a href="https://www.linkedin.com/in/marvin-zhao-2a6674345">LinkedIn</a> · <a href="https://github.com/Mavric-marv">GitHub</a>
 </footer>
 
 <script>
 {
   const views = [...document.querySelectorAll('[data-view]')];
   const links = [...document.querySelectorAll('#nav a')];
+  // ---- visitor log beacon (see the footer notice) ----
   const LOG = 'https://visitor-log.mavric-marv.workers.dev/hit';
-  const ref = new URLSearchParams(location.search).get('ref');
-  let firstHit = true;
-  const logView = v => {
+  const qs = new URLSearchParams(location.search);
+  const ls = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  // ?me=1 on a device stops logging your own visits there; ?me=0 turns logging back on.
+  if (qs.get('me') === '1') ls.set('vl_me', '1');
+  if (qs.get('me') === '0') ls.del('vl_me');
+  const isMe = ls.get('vl_me') === '1';
+  window.vlMe = isMe;
+  if (qs.has('me')) console.log(isMe ? 'visitor log: this device is marked as you, visits are not logged' : 'visitor log: logging on for this device');
+  let vid = ls.get('vl_vid');
+  if (!vid) {
+    vid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+    ls.set('vl_vid', vid);
+  }
+  const tag = qs.get('ref') || '';
+  const send = o => {
+    if (isMe) return;
     try {
-      const data = JSON.stringify({path: '/' + v, ref: firstHit ? document.referrer : '', tag: ref || ''});
-      firstHit = false;
-      if (navigator.sendBeacon) navigator.sendBeacon(LOG, data);
-      else fetch(LOG, {method: 'POST', body: data, keepalive: true, mode: 'no-cors'});
+      let tz = '';
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+      const data = JSON.stringify(Object.assign({vid, tag, screen: screen.width + 'x' + screen.height, vw: innerWidth, lang: navigator.language || '', tz}, o));
+      if (!(navigator.sendBeacon && navigator.sendBeacon(LOG, data))) fetch(LOG, {method: 'POST', body: data, keepalive: true, mode: 'no-cors'});
     } catch (e) {}
   };
+  // How far into the current page the visitor got, 0-100.
+  const depthNow = path => {
+    if (path === '/projects') {
+      const ps = [...document.querySelectorAll('[data-bg]')];
+      if (!ps.length) return 0;
+      const line = scrollY + innerHeight * 0.6;
+      const seen = ps.filter(a => a.getBoundingClientRect().top + scrollY <= line).length;
+      return Math.round(seen / ps.length * 100);
+    }
+    const doc = document.documentElement.scrollHeight;
+    return doc ? Math.min(100, Math.round((scrollY + innerHeight) / doc * 100)) : 0;
+  };
+  let cur = null, firstHit = true, vis = document.visibilityState === 'visible';
+  const tick = () => { if (cur) { if (vis) cur.active += Date.now() - cur.since; cur.since = Date.now(); } };
+  const flush = () => {
+    if (!cur) return;
+    tick();
+    cur.depth = Math.max(cur.depth, depthNow(cur.path));
+    const dur = Math.round(cur.active / 1000);
+    if (dur > 0) send({type: 'engage', path: cur.path, dur, depth: cur.depth});
+    cur.active = 0;
+  };
+  const logView = v => {
+    flush();
+    cur = {path: '/' + v, active: 0, since: Date.now(), depth: 0};
+    send({type: 'view', path: cur.path, ref: firstHit ? document.referrer : ''});
+    firstHit = false;
+  };
+  addEventListener('scroll', () => { if (cur) cur.depth = Math.max(cur.depth, depthNow(cur.path)); }, {passive: true});
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { flush(); vis = false; }
+    else { vis = true; if (cur) cur.since = Date.now(); }
+  });
+  addEventListener('pagehide', flush);
+  // Clicks on links that leave the site (LinkedIn, GitHub, the paper...).
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || !/^https?:/.test(a.href) || a.host === location.host) return;
+    send({type: 'click', path: cur ? cur.path : '', target: a.href, label: (a.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80)});
+  }, true);
   window.gcView = () => {
+    if (window.vlMe) return;
     const g = window.goatcounter;
     if (!g || !g.count) return;
     const v = location.hash.slice(1) || 'home';
